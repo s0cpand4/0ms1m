@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a1628">
+  <title>Family Secret Santa</title>
+  <style>
+    :root {
+      --navy: #0a1628; --navy-light: #152540; --navy-lighter: #1e3050;
+      --gold: #d4af37; --gold-light: #f4d03f;
+      --green: #2ecc71; --red: #e74c3c; --orange: #f39c12;
+      --cream: #f8f5ec; --muted: #8b9bb4;
+      --border: rgba(212, 175, 55, 0.22); --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(900px 500px at 50% -10%, #1f3a68 0%, transparent 55%), linear-gradient(180deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: var(--cream); padding: 1.5rem 1rem; line-height: 1.5;
+    }
+    .container { max-width: 620px; margin: 0 auto; }
+    .admin-container { max-width: 1100px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    
+    .hero { text-align: center; padding: 1.5rem 0 1rem; }
+    .hero-ornament { font-size: 3rem; margin-bottom: 0.25rem; }
+    h1 { color: var(--gold); font-size: clamp(1.7rem, 6vw, 2.3rem); margin: 0 0 0.4rem; font-weight: 800; letter-spacing: 0.02em; }
+    .subtitle { color: var(--muted); font-size: 1.05rem; margin: 0; }
+    
+    .card { background: var(--navy-lighter); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem 1.5rem; margin-bottom: 1.25rem; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+    .card-success { border-color: var(--green); background: linear-gradient(160deg, var(--navy-lighter) 0%, rgba(46, 204, 113, 0.12) 100%); }
+    .card-warning { border-color: var(--gold); background: rgba(212, 175, 55, 0.08); }
+    .card-error { border-color: var(--red); background: rgba(231, 76, 60, 0.08); }
+    .loading-text { text-align: center; font-size: 1.05rem; color: var(--gold); margin-bottom: 1rem; }
+    
+    h2 { color: var(--gold); font-size: 1.35rem; margin: 0 0 0.85rem; }
+    label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: var(--cream); font-size: 1rem; }
+    select, input[type="password"] { width: 100%; padding: 0.95rem 1rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--navy); color: var(--cream); font-size: 1rem; outline: none; font-family: inherit; -webkit-appearance: none; appearance: none; }
+    select:focus, input:focus { border-color: var(--gold); }
+    select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d4af37'><path d='M7 10l5 5 5-5z'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; background-size: 24px; padding-right: 44px; }
+    .hint { font-size: 0.88rem; color: var(--muted); margin: 0.75rem 0 1rem; }
+    .hint.warn { color: var(--orange); font-weight: 600; }
+    
+    .btn { display: inline-block; padding: 1rem 1.4rem; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease, background 0.2s; font-family: inherit; text-align: center; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:not(:disabled):hover { transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(180deg, var(--gold-light), var(--gold)); color: #1a1000; width: 100%; font-size: 1.1rem; padding: 1.1rem; }
+    .btn-secondary { background: transparent; color: var(--cream); border: 1.5px solid var(--border); padding: 0.8rem 1.2rem; }
+    .btn-secondary:hover { border-color: var(--gold); }
+    .btn.small { padding: 0.55rem 1rem; font-size: 0.9rem; width: auto; }
+    .button-row { display: flex; gap: 0.75rem; margin-top: 1rem; }
+    .button-row .btn { flex: 1; }
+    
+    .confirm-name { background: var(--navy); padding: 0.9rem 1rem; border-radius: 10px; font-weight: 700; color: var(--gold); text-align: center; font-size: 1.1rem; margin: 0.75rem 0; }
+    .success-icon { font-size: 3.5rem; text-align: center; margin-bottom: 0.5rem; }
+    #pResult h2 { text-align: center; font-size: 1.5rem; }
+    .result-label { text-align: center; color: var(--muted); margin: 0.5rem 0 1rem; }
+    .recipient-name { text-align: center; font-size: clamp(1.9rem, 7vw, 2.6rem); font-weight: 800; color: var(--cream); margin: 0.5rem 0 0.25rem; word-break: break-word; }
+    .recipient-codename { text-align: center; font-size: 1.1rem; color: var(--gold); font-style: italic; margin-bottom: 1.25rem; word-break: break-word; }
+    .secret-reminder { text-align: center; font-size: 1.05rem; font-weight: 700; color: var(--orange); padding: 0.85rem; background: rgba(243, 156, 18, 0.1); border-radius: 10px; border: 1px dashed var(--orange); margin: 1.25rem 0 0.75rem; }
+    .result-note { text-align: center; font-size: 0.85rem; color: var(--muted); }
+    
+    .msg { padding: 0.6rem 0.8rem; border-radius: 8px; font-size: 0.9rem; }
+    .msg.error { color: var(--red); background: rgba(231, 76, 60, 0.1); }
+    .msg.info { color: var(--gold); background: rgba(212, 175, 55, 0.08); }
+    .msg:empty { display: none; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .tiny { font-size: 0.75rem; color: var(--muted); line-height: 1.5; text-align: center; margin-top: 1rem; }
+    .footer { text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+    .footer a { color: var(--muted); text-decoration: none; font-size: 0.8rem; margin: 0 0.5rem; }
+    .footer a:hover { color: var(--gold); }
+    
+    .admin-login { max-width: 380px; margin: 3rem auto; background: var(--navy-lighter); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.75rem 1.5rem; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+    .admin-login h1 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+    .admin-login input { margin-bottom: 1rem; }
+    
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; gap: 0.75rem; flex-wrap: wrap; }
+    .admin-header h1 { margin: 0; font-size: 1.4rem; }
+    .year-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .year-bar label { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .year-bar select { max-width: 150px; }
+    
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+    .stat-card { background: var(--navy-lighter); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem; text-align: center; }
+    .stat-card.stat-good { border-color: var(--green); }
+    .stat-card.stat-warn { border-color: var(--orange); }
+    .stat-number { font-size: 2rem; font-weight: 800; color: var(--gold); line-height: 1; }
+    .stat-card.stat-good .stat-number { color: var(--green); }
+    .stat-card.stat-warn .stat-number { color: var(--orange); }
+    .stat-label { font-size: 0.85rem; color: var(--muted); margin-top: 0.35rem; }
+    
+    .actions-bar { display: flex; gap: 0.65rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--navy-lighter); }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 780px; }
+    .admin-table th, .admin-table td { padding: 0.75rem 0.85rem; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; }
+    .admin-table th { background: rgba(0, 0, 0, 0.25); color: var(--gold); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .admin-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .status-badge { display: inline-block; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
+    .status-badge.revealed { background: rgba(46, 204, 113, 0.15); color: var(--green); }
+    .status-badge.pending { background: rgba(243, 156, 18, 0.15); color: var(--orange); }
+    .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
+    .reset-btn:hover { border-color: var(--red); color: var(--red); }
+    
+    @media (max-width: 500px) { .button-row { flex-direction: column; } .button-row .btn { width: 100%; } }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ PARTICIPANT VIEW ═══════════════════ -->
+<main id="view-participant" class="container">
+  <header class="hero">
+    <div class="hero-ornament">🎄</div>
+    <h1>Family Secret Santa</h1>
+    <p class="subtitle" id="event-subtitle">Sino ang nabunot mo?</p>
+  </header>
+
+  <section id="pLoading" class="card">
+    <p class="loading-text" id="pLoadingText">🎁 Naglo-load…</p>
+  </section>
+
+  <section id="pError" class="card card-error hidden">
+    <h2>⚠️ Something went wrong</h2>
+    <p id="pErrorMessage" style="margin-bottom:1rem; word-break: break-word;">Unable to load event data.</p>
+    <button onclick="location.reload()" class="btn btn-secondary small">🔄 Retry</button>
+  </section>
+
+  <section id="pForm" class="card hidden">
+    <label for="participant-select">Piliin ang codename mo:</label>
+    <select id="participant-select">
+      <option value="">— Select your codename —</option>
+    </select>
+    <p class="hint warn">⚠️ Make sure to select <strong>YOUR OWN</strong> codename. You only get one reveal.</p>
+    <button id="reveal-btn" class="btn btn-primary" disabled>🎁 Reveal My Recipient</button>
+  </section>
+
+  <section id="pConfirm" class="card hidden">
+    <h2>Are you sure?</h2>
+    <p class="confirm-name" id="confirm-name"></p>
+    <p>You will see who you're giving a gift to. <strong>This can only be done once.</strong></p>
+    <div class="button-row">
+      <button id="confirm-yes" class="btn btn-primary">Yes, reveal</button>
+      <button id="confirm-no" class="btn btn-secondary">Cancel</button>
+    </div>
+  </section>
+
+  <section id="pResult" class="card card-success hidden">
+    <div class="success-icon">🎉</div>
+    <h2>Hoy! May nabunot ka!</h2>
+    <p class="result-label">You are giving a gift to:</p>
+    <div class="recipient-name" id="recipient-name"></div>
+    <div class="recipient-codename" id="recipient-codename"></div>
+    <p class="secret-reminder">🤫 Bawal mag-spoil! Keep it secret!</p>
+    <p class="result-note">📸 Take a screenshot or write this down before closing.</p>
+  </section>
+
+  <section id="pAlready" class="card card-warning hidden">
+    <h2>Already Revealed</h2>
+    <p id="already-message"></p>
+    <p class="muted">Contact the organizer if you need this reset.</p>
+  </section>
+
+  <footer class="footer">
+    <a href="#admin">Organizer</a>
+  </footer>
+</main>
+
+<!-- ═══════════════════ ADMIN LOGIN ═══════════════════ -->
+<section id="view-admin-login" class="hidden">
+  <div class="admin-login">
+    <h1>🎅 Organizer Login</h1>
+    <p class="muted">For the organizer only.</p>
+    <input id="password-input" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="login-btn" class="btn btn-primary">Login</button>
+    <p id="login-msg" class="msg error"></p>
+    <p class="tiny">⚠️ Password lives in this file's source. Speed bump, not real security.</p>
+    <p class="tiny"><a href="#" id="back-to-participant-link" style="color:var(--gold)">← Back to reveal page</a></p>
+  </div>
+</section>
+
+<!-- ═══════════════════ ADMIN DASHBOARD ═══════════════════ -->
+<main id="view-admin" class="admin-container hidden">
+  <header class="admin-header">
+    <h1>🎅 Organizer Dashboard</h1>
+    <button id="logout-btn" class="btn btn-secondary small">Logout</button>
+  </header>
+
+  <div class="year-bar">
+    <label for="year-select">Event year:</label>
+    <select id="year-select"></select>
+    <button id="new-year-btn" class="btn btn-secondary small">+ New Year</button>
+    <button id="refresh-years-btn" class="btn btn-secondary small">🔄</button>
+  </div>
+
+  <div id="missing-event-panel" class="card hidden">
+    <h2>No event for this year yet</h2>
+    <p>Create the event for <strong id="missing-year-label"></strong>. This will populate participants and generate a fresh valid draw.</p>
+    <button id="create-event-btn" class="btn btn-primary">🛠️ Create Event</button>
+  </div>
+
+  <div id="dashboard-content" class="hidden">
+    <div class="stats">
+      <div class="stat-card"><div class="stat-number" id="stat-total">0</div><div class="stat-label">Participants</div></div>
+      <div class="stat-card stat-good"><div class="stat-number" id="stat-revealed">0</div><div class="stat-label">Revealed</div></div>
+      <div class="stat-card stat-warn"><div class="stat-number" id="stat-pending">0</div><div class="stat-label">Not yet</div></div>
+    </div>
+
+    <div class="actions-bar">
+      <button id="refresh-btn" class="btn btn-secondary small">🔄 Refresh</button>
+      <button id="export-btn" class="btn btn-secondary small">📥 Export CSV</button>
+    </div>
+
+    <p id="dash-msg" class="msg info"></p>
+
+    <div class="table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Name</th><th>Family</th><th>Codename</th><th>Recipient</th>
+            <th>Status</th><th>Revealed At</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="participant-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   CONFIG
+   ══════════════════════════════════════════════════════════════ */
+const dbUrl = "https://itops-timelog-default-rtdb.asia-southeast1.firebasedatabase.app";
+const ADMIN_PASSWORD = "pasko2026";       // 🔐 CHANGE THIS
+const DEFAULT_EVENT_YEAR = "2026";        
+
+/* ══════════════════════════════════════════════════════════════
+   CANONICAL ROSTER & DRAW
+   ══════════════════════════════════════════════════════════════ */
+const PARTICIPANTS_BASE = {
+  "ian":      { name: "Ian",      family: "Romero",  codename: "Marites Supreme" },
+  "jay":      { name: "Jay",      family: "Romero",  codename: "Tita Kong CEO" },
+  "matthew":  { name: "Matthew",  family: "Romero",  codename: "Budol King" },
+  "lucy":     { name: "Lucy",     family: "Romero",  codename: "Chika Patrol" },
+  "kathleen": { name: "Kathleen", family: "Navales", codename: "Sana All Queen" },
+  "dorothy":  { name: "Dorothy",  family: "Navales", codename: "Tita WiFi" },
+  "magno":    { name: "Magno",    family: "Navales", codename: "Kanto Philosopher" },
+  "marissa":  { name: "Marissa",  family: "Navales", codename: "Main Character" },
+  "jayvee":   { name: "Jayvee",   family: "Navales", codename: "Silent Reader" },
+  "kaye":     { name: "Kaye",     family: "Ancheta", codename: "Pabebe Warrior" },
+  "mike":     { name: "Mike",     family: "Ancheta", codename: "Tito Mong Tropa" },
+  "melissa":  { name: "Melissa",  family: "Tenorio", codename: "Lowbat Legend" },
+  "tata":     { name: "Tata",     family: "Tenorio", codename: "Kween ng Checkout" },
+  "dwayne":   { name: "Dwayne",   family: "Tenorio", codename: "Pa-Mine Expert" },
+  "meldrick": { name: "Meldrick", family: "Tenorio", codename: "Overthinker Pro Max" },
+  "detie":    { name: "Detie",    family: "Tenorio", codename: "Walang Pake" },
+  "abner":    { name: "Abner",    family: "Tenorio", codename: "Certified Foodie" },
+  "faye":     { name: "Faye",     family: "Minoza",  codename: "Emoji Ambassador" },
+  "ej":       { name: "EJ",       family: "Minoza",  codename: "Plot Twist" },
+  "shiela":   { name: "Shiela",   family: "Minoza",  codename: "Reyna ng Seen Zone" }
+};
+
+const APPROVED_DRAW_2026 = {
+  "ian":"magno", "jay":"marissa", "matthew":"melissa", "lucy":"kathleen",
+  "kathleen":"dwayne", "dorothy":"detie", "magno":"mike", "marissa":"faye",
+  "jayvee":"jay", "kaye":"shiela", "mike":"meldrick", "melissa":"ej",
+  "tata":"kaye", "dwayne":"jayvee", "meldrick":"matthew", "detie":"ian",
+  "abner":"lucy", "faye":"abner", "ej":"dorothy", "shiela":"tata"
+};
+
+/* ══════════════════════════════════════════════════════════════
+   REST API HELPERS (Using XMLHttpRequest for maximum compatibility)
+   ══════════════════════════════════════════════════════════════ */
+function apiRequest(method, path, data = null) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, `${dbUrl}${path}.json`);
+    xhr.timeout = 10000; // 10 seconds timeout
+    
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          resolve(xhr.responseText ? JSON.parse(xhr.responseText) : null);
+        } catch (e) {
+          resolve(xhr.responseText);
+        }
+      } else {
+        reject(new Error(`HTTP ${xhr.status}: ${xhr.statusText || 'Permission Denied'}`));
+      }
+    };
+    
+    xhr.onerror = () => reject(new Error("Network error. Check internet or Firebase rules."));
+    xhr.ontimeout = () => reject(new Error("Request timed out. The connection is too slow."));
+    
+    if (method !== 'GET') {
+      xhr.setRequestHeader("Content-Type", "application/json");
+    }
+    xhr.send(data ? JSON.stringify(data) : null);
+  });
+}
+
+const fetchData = (path) => apiRequest('GET', path);
+const pushData = (path, data) => apiRequest('PUT', path, data);
+const deleteData = (path) => apiRequest('DELETE', path);
+
+/* ══════════════════════════════════════════════════════════════
+   HELPERS & STATE
+   ══════════════════════════════════════════════════════════════ */
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+}
+function escAttr(s) { return esc(s).replace(/'/g, "&#39;"); }
+
+function hideAll() {
+  ["view-participant","view-admin-login","view-admin"].forEach(id => $(id).classList.add("hidden"));
+}
+function showParticipantSubState(id) {
+  ["pLoading","pError","pForm","pConfirm","pResult","pAlready"].forEach(x => $(x).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+}
+
+let participantYear = DEFAULT_EVENT_YEAR;
+let pParticipants = {}, pReveals = {}, pSelectedId = null;
+let adminLoggedIn = false, currentYear = DEFAULT_EVENT_YEAR, aParticipants = {}, aReveals = {};
+let pollInterval = null;
+
+/* ══════════════════════════════════════════════════════════════
+   VALIDATION & GENERATION
+   ══════════════════════════════════════════════════════════════ */
+function validateDraw(participantsMap) {
+  const errors = [];
+  const ids = Object.keys(participantsMap);
+  if (ids.length !== 20) errors.push(`Expected 20 participants, got ${ids.length}`);
+
+  const codenames = new Set();
+  const recipientIds = new Set();
+  let selfDraws = 0, sameFamily = 0;
+
+  for (const id of ids) {
+    const p = participantsMap[id];
+    if (!p.name) errors.push(`Missing name for "${id}"`);
+    if (!p.family) errors.push(`Missing family for "${id}"`);
+    if (!p.codename) errors.push(`Missing codename for "${id}"`);
+
+    if (codenames.has(p.codename)) errors.push(`Duplicate codename: "${p.codename}"`);
+    codenames.add(p.codename);
+
+    if (!p.recipientId) { errors.push(`Missing recipientId for "${p.name}"`); continue; }
+    if (recipientIds.has(p.recipientId)) errors.push(`Duplicate recipient: "${p.recipientId}"`);
+    recipientIds.add(p.recipientId);
+
+    if (!participantsMap[p.recipientId]) {
+      errors.push(`Invalid recipientId "${p.recipientId}" for "${p.name}"`);
+      continue;
+    }
+    if (id === p.recipientId) selfDraws++;
+    if (participantsMap[p.recipientId].family === p.family) sameFamily++;
+  }
+
+  if (selfDraws) errors.push(`${selfDraws} self-draw(s)`);
+  if (sameFamily) errors.push(`${sameFamily} same-family draw(s)`);
+
+  return { valid: errors.length === 0, errors };
+}
+
+function generateValidDraw() {
+  const ids = Object.keys(PARTICIPANTS_BASE);
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const available = [...ids];
+    const draw = {};
+    let ok = true;
+    const order = [...ids].sort(() => Math.random() - 0.5);
+
+    for (const giverId of order) {
+      const family = PARTICIPANTS_BASE[giverId].family;
+      const eligible = available.filter(rId => rId !== giverId && PARTICIPANTS_BASE[rId].family !== family);
+      if (eligible.length === 0) { ok = false; break; }
+      const pick = eligible[Math.floor(Math.random() * eligible.length)];
+      draw[giverId] = pick;
+      available.splice(available.indexOf(pick), 1);
+    }
+    if (ok) return draw;
+  }
+  throw new Error("Could not generate a valid draw.");
+}
+
+function buildEventData(year) {
+  const draw = Number(year) === 2026 ? APPROVED_DRAW_2026 : generateValidDraw();
+  const participantsOut = {};
+
+  for (const [id, base] of Object.entries(PARTICIPANTS_BASE)) {
+    participantsOut[id] = { name: base.name, family: base.family, codename: base.codename, recipientId: draw[id] };
+  }
+
+  const v = validateDraw(participantsOut);
+  if (!v.valid) throw new Error("Invalid draw: " + v.errors.join("; "));
+
+  return {
+    metadata: { title: `Family Secret Santa ${year}`, year: Number(year), drawLocked: true, createdAt: Date.now(), createdBy: "admin" },
+    participants: participantsOut
+  };
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PARTICIPANT LOGIC
+   ══════════════════════════════════════════════════════════════ */
+async function initParticipant() {
+  hideAll();
+  $("view-participant").classList.remove("hidden");
+  showParticipantSubState("pLoading");
+
+  try {
+    let yearToLoad = new URLSearchParams(location.search).get("year");
+    
+    if (!yearToLoad) {
+      const yearsData = await fetchData(`/secretSanta/events`);
+      if (yearsData) {
+        const availableYears = Object.keys(yearsData).sort((a, b) => b - a);
+        if (availableYears.length > 0) yearToLoad = availableYears[0];
+      }
+      if (!yearToLoad) yearToLoad = DEFAULT_EVENT_YEAR;
+    }
+    participantYear = yearToLoad;
+
+    const [pData, rData] = await Promise.all([
+      fetchData(`/secretSanta/events/${participantYear}/participants`),
+      fetchData(`/secretSanta/events/${participantYear}/reveals`)
+    ]);
+
+    if (!pData) {
+      $("pErrorMessage").innerHTML = `No Secret Santa event found for <strong>${participantYear}</strong>.<br><br>Please go to the <a href="#admin" style="color:var(--gold)">Organizer Dashboard</a> to create it.`;
+      showParticipantSubState("pError");
+      return;
+    }
+
+    pParticipants = pData;
+    pReveals = rData || {};
+
+    $("event-subtitle").textContent = `Family Secret Santa ${participantYear} — Sino ang nabunot mo?`;
+    document.title = `Family Secret Santa ${participantYear}`;
+
+    const select = $("participant-select");
+    select.innerHTML = '<option value="">— Select your codename —</option>';
+
+    Object.entries(pParticipants).sort((a, b) => a[1].codename.localeCompare(b[1].codename)).forEach(([id, p]) => {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = `${p.codename}${pReveals[id] ? " ✓" : ""}`;
+      select.appendChild(opt);
+    });
+
+    showParticipantSubState("pForm");
+  } catch (err) {
+    console.error(err);
+    $("pErrorMessage").textContent = err.message || "Network error. Please check your connection.";
+    showParticipantSubState("pError");
+  }
+}
+
+$("participant-select").addEventListener("change", (e) => {
+  pSelectedId = e.target.value || null;
+  $("reveal-btn").disabled = !pSelectedId;
+});
+
+$("reveal-btn").addEventListener("click", () => {
+  if (!pSelectedId) return;
+  const p = pParticipants[pSelectedId];
+
+  if (pReveals[pSelectedId]) {
+    const when = pReveals[pSelectedId].revealedAt ? new Date(pReveals[pSelectedId].revealedAt).toLocaleString() : "previously";
+    $("already-message").textContent = `This codename was already revealed on ${when}. Contact the organizer if you need this reset.`;
+    showParticipantSubState("pAlready");
+    return;
+  }
+
+  $("confirm-name").textContent = p.codename;
+  showParticipantSubState("pConfirm");
+});
+
+$("confirm-no").addEventListener("click", () => showParticipantSubState("pForm"));
+
+$("confirm-yes").addEventListener("click", async () => {
+  if (!pSelectedId) return;
+  const p = pParticipants[pSelectedId];
+  const btn = $("confirm-yes");
+  btn.disabled = true;
+  btn.textContent = "Revealing…";
+
+  try {
+    const existing = await fetchData(`/secretSanta/events/${participantYear}/reveals/${pSelectedId}`);
+    if (existing) {
+      const when = existing.revealedAt ? new Date(existing.revealedAt).toLocaleString() : "previously";
+      $("already-message").textContent = `This codename was already revealed on ${when}.`;
+      showParticipantSubState("pAlready");
+      return;
+    }
+
+    await pushData(`/secretSanta/events/${participantYear}/reveals/${pSelectedId}`, {
+      name: p.name, 
+      codename: p.codename, 
+      revealedAt: Date.now()
+    });
+
+    const recipient = pParticipants[p.recipientId];
+    $("recipient-name").textContent = recipient.name;
+    $("recipient-codename").textContent = recipient.codename;
+    showParticipantSubState("pResult");
+  } catch (err) {
+    console.error(err);
+    alert(`Error: ${err.message || "Unknown error"}`);
+    showParticipantSubState("pForm");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Yes, reveal";
+  }
+});
+
+/* ══════════════════════════════════════════════════════════════
+   ADMIN LOGIC
+   ══════════════════════════════════════════════════════════════ */
+function showAdminView() {
+  hideAll();
+  if (adminLoggedIn) $("view-admin").classList.remove("hidden");
+  else { $("view-admin-login").classList.remove("hidden"); setTimeout(() => $("password-input").focus(), 50); }
+}
+
+$("login-btn").addEventListener("click", () => {
+  if ($("password-input").value === ADMIN_PASSWORD) {
+    adminLoggedIn = true;
+    $("login-msg").textContent = ""; $("login-msg").classList.remove("error");
+    hideAll(); $("view-admin").classList.remove("hidden");
+    loadYears();
+  } else {
+    $("login-msg").textContent = "❌ Wrong password."; $("login-msg").classList.add("error");
+  }
+});
+$("password-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("login-btn").click(); });
+
+$("logout-btn").addEventListener("click", () => {
+  adminLoggedIn = false; $("password-input").value = ""; 
+  if (pollInterval) clearInterval(pollInterval);
+  hideAll(); $("view-admin-login").classList.remove("hidden");
+});
+
+$("back-to-participant-link").addEventListener("click", (e) => { e.preventDefault(); location.hash = ""; });
+
+async function loadYears() {
+  const select = $("year-select"); 
+  select.innerHTML = `<option value="${DEFAULT_EVENT_YEAR}">${DEFAULT_EVENT_YEAR}</option>`;
+  select.value = DEFAULT_EVENT_YEAR;
+  currentYear = DEFAULT_EVENT_YEAR;
+
+  try {
+    const yearsData = await fetchData(`/secretSanta/events`);
+    let years = yearsData ? Object.keys(yearsData).sort((a, b) => b - a) : [];
+    
+    if (!years.includes(DEFAULT_EVENT_YEAR)) years.push(DEFAULT_EVENT_YEAR);
+    years.sort((a, b) => b - a);
+
+    select.innerHTML = "";
+    years.forEach(y => {
+      const opt = document.createElement("option"); 
+      opt.value = y; 
+      opt.textContent = y; 
+      select.appendChild(opt);
+    });
+
+    currentYear = years.includes(DEFAULT_EVENT_YEAR) ? DEFAULT_EVENT_YEAR : years[0];
+    select.value = currentYear;
+    await loadYear(currentYear);
+  } catch (err) {
+    console.error("loadYears error:", err);
+    dashMsg("❌ Failed to load years: " + err.message, "error");
+    $("missing-year-label").textContent = currentYear;
+    $("missing-event-panel").classList.remove("hidden");
+  }
+}
+
+$("year-select").addEventListener("change", (e) => { currentYear = e.target.value; loadYear(currentYear); });
+$("refresh-years-btn").addEventListener("click", loadYears);
+
+$("new-year-btn").addEventListener("click", async () => {
+  const input = prompt("Enter year (e.g. 2027):", String(Number(currentYear) + 1));
+  if (!input) return;
+  const year = input.trim();
+  if (!/^\d{4}$/.test(year)) { alert("Please enter a 4-digit year."); return; }
+
+  try {
+    const snap = await fetchData(`/secretSanta/events/${year}`);
+    if (snap && !confirm(`Year ${year} already exists. Overwrite? This deletes ALL existing data for ${year}.`)) return;
+    
+    const data = buildEventData(Number(year));
+    await pushData(`/secretSanta/events/${year}`, data);
+    
+    alert(`✅ Created event for ${year}. Draw validated.`);
+    currentYear = year; 
+    await loadYears(); 
+    $("year-select").value = year; 
+    await loadYear(year);
+  } catch (err) { alert(`❌ ${err.message}`); }
+});
+
+async function loadYear(year) {
+  if (pollInterval) clearInterval(pollInterval);
+  dashMsg("", "info");
+  $("dashboard-content").classList.add("hidden");
+  $("missing-event-panel").classList.add("hidden");
+
+  try {
+    const pData = await fetchData(`/secretSanta/events/${year}/participants`);
+
+    if (!pData) {
+      $("missing-year-label").textContent = year;
+      $("missing-event-panel").classList.remove("hidden");
+      return;
+    }
+
+    aParticipants = pData;
+    
+    const updateReveals = async () => {
+      try {
+        const rData = await fetchData(`/secretSanta/events/${year}/reveals`);
+        aReveals = rData || {};
+        renderDashboard();
+      } catch (e) {
+        console.error("Poll error", e);
+      }
+    };
+
+    await updateReveals();
+    pollInterval = setInterval(updateReveals, 3000);
+
+    $("dashboard-content").classList.remove("hidden");
+  } catch (err) { dashMsg("❌ " + err.message, "error"); }
+}
+
+$("create-event-btn").addEventListener("click", async () => {
+  try {
+    const data = buildEventData(Number(currentYear));
+    await pushData(`/secretSanta/events/${currentYear}`, data);
+    alert(`✅ Created event for ${currentYear}. Draw validated.`);
+    await loadYear(currentYear);
+  } catch (err) { alert(`❌ ${err.message}`); }
+});
+
+function dashMsg(text, type = "info") {
+  const el = $("dash-msg"); el.textContent = text; el.className = "msg " + type;
+}
+
+function renderDashboard() {
+  const ids = Object.keys(aParticipants).sort((a, b) => aParticipants[a].name.localeCompare(aParticipants[b].name));
+  const revealedCount = ids.filter(id => aReveals[id]).length;
+  
+  $("stat-total").textContent = ids.length;
+  $("stat-revealed").textContent = revealedCount;
+  $("stat-pending").textContent = ids.length - revealedCount;
+
+  const tbody = $("participant-tbody"); tbody.innerHTML = "";
+
+  ids.forEach(id => {
+    const p = aParticipants[id]; const r = aParticipants[p.recipientId] || {}; const rev = aReveals[id];
+    const when = rev?.revealedAt ? new Date(rev.revealedAt).toLocaleString() : "—";
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${esc(p.name)}</strong></td>
+      <td>${esc(p.family)}</td>
+      <td>${esc(p.codename)}</td>
+      <td>${esc(r.name || "?")}<br><small style="color:var(--muted)">${esc(r.codename || "")}</small></td>
+      <td>${rev ? '<span class="status-badge revealed">✅ Revealed</span>' : '<span class="status-badge pending">⏳ Not yet</span>'}</td>
+      <td><small>${esc(when)}</small></td>
+      <td>${rev ? `<button class="reset-btn" data-id="${escAttr(id)}" data-name="${escAttr(p.name)}">Reset</button>` : ""}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll(".reset-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!confirm(`Reset reveal for "${btn.dataset.name}"?`)) return;
+      try {
+        await deleteData(`/secretSanta/events/${currentYear}/reveals/${btn.dataset.id}`);
+        dashMsg(`✅ Reset reveal for ${btn.dataset.name}.`, "info");
+      } catch (err) { dashMsg("❌ " + err.message, "error"); }
+    });
+  });
+}
+
+$("refresh-btn").addEventListener("click", async () => {
+  dashMsg("Refreshing…", "info");
+  try {
+    const pData = await fetchData(`/secretSanta/events/${currentYear}/participants`);
+    if (pData) aParticipants = pData;
+    const rData = await fetchData(`/secretSanta/events/${currentYear}/reveals`);
+    aReveals = rData || {};
+    renderDashboard();
+    dashMsg("✅ Refreshed.", "info");
+  } catch (err) { dashMsg("❌ " + err.message, "error"); }
+});
+
+$("export-btn").addEventListener("click", () => {
+  const ids = Object.keys(aParticipants).sort((a, b) => aParticipants[a].name.localeCompare(aParticipants[b].name));
+  const rows = [["Name","Family","Codename","Recipient Name","Recipient Family","Recipient Codename","Revealed","Revealed At"]];
+
+  ids.forEach(id => {
+    const p = aParticipants[id]; const r = aParticipants[p.recipientId] || {}; const rev = aReveals[id];
+    rows.push([p.name, p.family, p.codename, r.name || "", r.family || "", r.codename || "", rev ? "Yes" : "No", rev?.revealedAt ? new Date(rev.revealedAt).toISOString() : ""]);
+  });
+
+  const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob); const a = document.createElement("a");
+  a.href = url; a.download = `secret-santa-${currentYear}-reveals.csv`; a.click(); URL.revokeObjectURL(url);
+  dashMsg("✅ CSV downloaded.", "info");
+});
+
+/* ══════════════════════════════════════════════════════════════
+   ROUTING & BOOT
+   ══════════════════════════════════════════════════════════════ */
+function route() {
+  if (location.hash === "#admin") showAdminView();
+  else initParticipant();
+}
+
+window.addEventListener("hashchange", route);
+
+// Run self-test silently in console
+(function selfTest() {
+  const seeded = {};
+  for (const [id, base] of Object.entries(PARTICIPANTS_BASE)) {
+    seeded[id] = { name: base.name, family: base.family, codename: base.codename, recipientId: APPROVED_DRAW_2026[id] };
+  }
+  const v = validateDraw(seeded);
+  if (!v.valid) console.error("❌ 2026 SEED INVALID:", v.errors);
+})();
+
+// Start App
+window.addEventListener('load', route);
+</script>
+</body>
+</html>
