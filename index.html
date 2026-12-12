@@ -36,7 +36,7 @@
     
     h2 { color: var(--gold); font-size: 1.35rem; margin: 0 0 0.85rem; }
     label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: var(--cream); font-size: 1rem; }
-    select, input[type="password"] { width: 100%; padding: 0.95rem 1rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--navy); color: var(--cream); font-size: 1rem; outline: none; font-family: inherit; -webkit-appearance: none; appearance: none; }
+    select, input[type="text"], input[type="password"] { width: 100%; padding: 0.95rem 1rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--navy); color: var(--cream); font-size: 1rem; outline: none; font-family: inherit; -webkit-appearance: none; appearance: none; }
     select:focus, input:focus { border-color: var(--gold); }
     select { background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d4af37'><path d='M7 10l5 5 5-5z'/></svg>"); background-repeat: no-repeat; background-position: right 12px center; background-size: 24px; padding-right: 44px; }
     .hint { font-size: 0.88rem; color: var(--muted); margin: 0.75rem 0 1rem; }
@@ -49,6 +49,8 @@
     .btn-secondary { background: transparent; color: var(--cream); border: 1.5px solid var(--border); padding: 0.8rem 1.2rem; }
     .btn-secondary:hover { border-color: var(--gold); }
     .btn.small { padding: 0.55rem 1rem; font-size: 0.9rem; width: auto; }
+    .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); padding: 0.55rem 1rem; font-size: 0.9rem; }
+    .btn-danger:hover { background: rgba(231, 76, 60, 0.1); }
     .button-row { display: flex; gap: 0.75rem; margin-top: 1rem; }
     .button-row .btn { flex: 1; }
     
@@ -92,20 +94,44 @@
     
     .actions-bar { display: flex; gap: 0.65rem; margin-bottom: 1rem; flex-wrap: wrap; }
     .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--navy-lighter); }
-    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 780px; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 850px; }
     .admin-table th, .admin-table td { padding: 0.75rem 0.85rem; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; }
     .admin-table th { background: rgba(0, 0, 0, 0.25); color: var(--gold); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
     .admin-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    
     .status-badge { display: inline-block; padding: 0.25rem 0.65rem; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
     .status-badge.revealed { background: rgba(46, 204, 113, 0.15); color: var(--green); }
     .status-badge.pending { background: rgba(243, 156, 18, 0.15); color: var(--orange); }
-    .reset-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.78rem; cursor: pointer; font-family: inherit; }
-    .reset-btn:hover { border-color: var(--red); color: var(--red); }
+    
+    .action-btn { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 0.3rem 0.65rem; border-radius: 6px; font-size: 0.78rem; cursor: pointer; font-family: inherit; margin-bottom: 0.25rem; display: block; width: 100%;}
+    .action-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .action-btn.reset-btn:hover { border-color: var(--red); color: var(--red); }
+    
+    /* Modal Styles */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 1000; padding: 1rem; backdrop-filter: blur(4px); }
+    .modal-content { background: var(--navy-lighter); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+    .modal-content h2 { margin-top: 0; }
+    .modal-content input { margin-bottom: 1rem; }
     
     @media (max-width: 500px) { .button-row { flex-direction: column; } .button-row .btn { width: 100%; } }
   </style>
 </head>
 <body>
+
+<!-- ═══════════════════ EDIT MODAL ═══════════════════ -->
+<div id="edit-modal" class="modal-overlay hidden">
+  <div class="modal-content">
+    <h2>Edit Codename</h2>
+    <p id="edit-modal-name" class="muted" style="margin-bottom: 1rem;"></p>
+    <label for="edit-codename-input">New Codename:</label>
+    <input type="text" id="edit-codename-input" placeholder="Enter new codename">
+    <p id="edit-modal-error" class="msg error hidden" style="margin-bottom: 1rem;"></p>
+    <div class="button-row">
+      <button id="edit-save-btn" class="btn btn-primary">Save</button>
+      <button id="edit-cancel-btn" class="btn btn-secondary">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- ═══════════════════ PARTICIPANT VIEW ═══════════════════ -->
 <main id="view-participant" class="container">
@@ -190,6 +216,7 @@
     <select id="year-select"></select>
     <button id="new-year-btn" class="btn btn-secondary small">+ New Year</button>
     <button id="refresh-years-btn" class="btn btn-secondary small">🔄</button>
+    <button id="delete-year-btn" class="btn-danger small">🗑️ Delete Current Year</button>
   </div>
 
   <div id="missing-event-panel" class="card hidden">
@@ -217,7 +244,7 @@
         <thead>
           <tr>
             <th>Name</th><th>Family</th><th>Codename</th><th>Recipient</th>
-            <th>Status</th><th>Revealed At</th><th>Action</th>
+            <th>Status</th><th>Revealed At</th><th>Actions</th>
           </tr>
         </thead>
         <tbody id="participant-tbody"></tbody>
@@ -269,13 +296,13 @@ const APPROVED_DRAW_2026 = {
 };
 
 /* ══════════════════════════════════════════════════════════════
-   REST API HELPERS (Using XMLHttpRequest for maximum compatibility)
+   REST API HELPERS
    ══════════════════════════════════════════════════════════════ */
 function apiRequest(method, path, data = null) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, `${dbUrl}${path}.json`);
-    xhr.timeout = 10000; // 10 seconds timeout
+    xhr.timeout = 10000; 
     
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
@@ -325,6 +352,65 @@ let participantYear = DEFAULT_EVENT_YEAR;
 let pParticipants = {}, pReveals = {}, pSelectedId = null;
 let adminLoggedIn = false, currentYear = DEFAULT_EVENT_YEAR, aParticipants = {}, aReveals = {};
 let pollInterval = null;
+
+/* ══════════════════════════════════════════════════════════════
+   MODAL STATE & LOGIC
+   ══════════════════════════════════════════════════════════════ */
+let editingId = null;
+let editingName = null;
+let editingOldCodename = null;
+
+$("edit-cancel-btn").addEventListener("click", () => {
+  $("edit-modal").classList.add("hidden");
+  $("edit-modal-error").classList.add("hidden");
+});
+
+$("edit-save-btn").addEventListener("click", async () => {
+  const newCodename = $("edit-codename-input").value.trim();
+  const errorEl = $("edit-modal-error");
+  
+  if (!newCodename || newCodename === editingOldCodename) {
+    $("edit-modal").classList.add("hidden");
+    return;
+  }
+
+  // Check for duplicates
+  const isDuplicate = Object.values(aParticipants).some(
+    p => p.codename.toLowerCase() === newCodename.toLowerCase() && p.codename !== editingOldCodename
+  );
+
+  if (isDuplicate) {
+    errorEl.textContent = "❌ Codename already exists!";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+
+  try {
+    $("edit-save-btn").textContent = "Saving...";
+    $("edit-save-btn").disabled = true;
+
+    // Update participant object
+    const updatedParticipant = { ...aParticipants[editingId], codename: newCodename };
+    
+    // Save to Firebase
+    await pushData(`/secretSanta/events/${currentYear}/participants/${editingId}`, updatedParticipant);
+    
+    // Update local state
+    aParticipants[editingId].codename = newCodename;
+    
+    // Refresh UI
+    renderDashboard();
+    $("edit-modal").classList.add("hidden");
+    dashMsg(`✅ Changed codename for ${editingName} to "${newCodename}".`, "info");
+
+  } catch (err) {
+    errorEl.textContent = `❌ Error: ${err.message}`;
+    errorEl.classList.remove("hidden");
+  } finally {
+    $("edit-save-btn").textContent = "Save";
+    $("edit-save-btn").disabled = false;
+  }
+});
 
 /* ══════════════════════════════════════════════════════════════
    VALIDATION & GENERATION
@@ -413,15 +499,7 @@ async function initParticipant() {
 
   try {
     let yearToLoad = new URLSearchParams(location.search).get("year");
-    
-    if (!yearToLoad) {
-      const yearsData = await fetchData(`/secretSanta/events`);
-      if (yearsData) {
-        const availableYears = Object.keys(yearsData).sort((a, b) => b - a);
-        if (availableYears.length > 0) yearToLoad = availableYears[0];
-      }
-      if (!yearToLoad) yearToLoad = DEFAULT_EVENT_YEAR;
-    }
+    if (!yearToLoad) yearToLoad = DEFAULT_EVENT_YEAR;
     participantYear = yearToLoad;
 
     const [pData, rData] = await Promise.all([
@@ -602,6 +680,19 @@ $("new-year-btn").addEventListener("click", async () => {
   } catch (err) { alert(`❌ ${err.message}`); }
 });
 
+$("delete-year-btn").addEventListener("click", async () => {
+  if (!confirm(`⚠️ Are you sure you want to DELETE the ENTIRE event for ${currentYear}?\n\nThis will wipe all participants and reveals for this year. This cannot be undone.`)) return;
+  
+  try {
+    await deleteData(`/secretSanta/events/${currentYear}`);
+    alert(`🗑️ Event for ${currentYear} has been deleted.`);
+    currentYear = DEFAULT_EVENT_YEAR;
+    await loadYears();
+  } catch (err) {
+    alert(`❌ Error deleting year: ${err.message}`);
+  }
+});
+
 async function loadYear(year) {
   if (pollInterval) clearInterval(pollInterval);
   dashMsg("", "info");
@@ -667,15 +758,19 @@ function renderDashboard() {
     tr.innerHTML = `
       <td><strong>${esc(p.name)}</strong></td>
       <td>${esc(p.family)}</td>
-      <td>${esc(p.codename)}</td>
+      <td><strong>${esc(p.codename)}</strong></td>
       <td>${esc(r.name || "?")}<br><small style="color:var(--muted)">${esc(r.codename || "")}</small></td>
       <td>${rev ? '<span class="status-badge revealed">✅ Revealed</span>' : '<span class="status-badge pending">⏳ Not yet</span>'}</td>
       <td><small>${esc(when)}</small></td>
-      <td>${rev ? `<button class="reset-btn" data-id="${escAttr(id)}" data-name="${escAttr(p.name)}">Reset</button>` : ""}</td>
+      <td>
+        <button class="action-btn edit-btn" data-id="${escAttr(id)}" data-name="${escAttr(p.name)}" data-codename="${escAttr(p.codename)}">✏️ Edit Code</button>
+        ${rev ? `<button class="action-btn reset-btn" data-id="${escAttr(id)}" data-name="${escAttr(p.name)}">🔄 Reset Reveal</button>` : ""}
+      </td>
     `;
     tbody.appendChild(tr);
   });
 
+  // Reset Reveal Listener
   tbody.querySelectorAll(".reset-btn").forEach(btn => {
     btn.addEventListener("click", async () => {
       if (!confirm(`Reset reveal for "${btn.dataset.name}"?`)) return;
@@ -683,6 +778,21 @@ function renderDashboard() {
         await deleteData(`/secretSanta/events/${currentYear}/reveals/${btn.dataset.id}`);
         dashMsg(`✅ Reset reveal for ${btn.dataset.name}.`, "info");
       } catch (err) { dashMsg("❌ " + err.message, "error"); }
+    });
+  });
+
+  // Edit Codename Listener
+  tbody.querySelectorAll(".edit-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      editingId = btn.dataset.id;
+      editingName = btn.dataset.name;
+      editingOldCodename = btn.dataset.codename;
+      
+      $("edit-modal-name").textContent = `Editing codename for ${editingName}`;
+      $("edit-codename-input").value = editingOldCodename;
+      $("edit-modal-error").classList.add("hidden");
+      $("edit-modal").classList.remove("hidden");
+      setTimeout(() => $("edit-codename-input").focus(), 100);
     });
   });
 }
