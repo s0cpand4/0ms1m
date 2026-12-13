@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <meta name="theme-color" content="#0a1628">
   <title>Family Secret Santa</title>
   <style>
@@ -187,7 +190,7 @@
   </section>
 
   <footer class="footer">
-    <a href="#admin">Organizer</a> <span class="tiny" style="display:inline-block; margin:0 0.5rem; color:var(--gold);">v2.0 (PBB Edition)</span>
+    <a href="#admin">Organizer</a> <span class="tiny" style="display:inline-block; margin:0 0.5rem; color:var(--gold);">v3.0 (Force Sync)</span>
   </footer>
 </main>
 
@@ -235,6 +238,7 @@
     <div class="actions-bar">
       <button id="refresh-btn" class="btn btn-secondary small">🔄 Refresh</button>
       <button id="export-btn" class="btn btn-secondary small">📥 Export CSV</button>
+      <button id="force-sync-btn" class="btn btn-secondary small" style="color:var(--gold); border-color:var(--gold);">🔄 Force Sync Codenames</button>
     </div>
 
     <p id="dash-msg" class="msg info"></p>
@@ -389,16 +393,10 @@ $("edit-save-btn").addEventListener("click", async () => {
     $("edit-save-btn").textContent = "Saving...";
     $("edit-save-btn").disabled = true;
 
-    // Update participant object
     const updatedParticipant = { ...aParticipants[editingId], codename: newCodename };
-    
-    // Save to Firebase
     await pushData(`/secretSanta/events/${currentYear}/participants/${editingId}`, updatedParticipant);
     
-    // Update local state
     aParticipants[editingId].codename = newCodename;
-    
-    // Refresh UI
     renderDashboard();
     $("edit-modal").classList.add("hidden");
     dashMsg(`✅ Changed codename for ${editingName} to "${newCodename}".`, "info");
@@ -736,6 +734,40 @@ $("create-event-btn").addEventListener("click", async () => {
   } catch (err) { alert(`❌ ${err.message}`); }
 });
 
+// FORCE SYNC CODENAMES LOGIC
+$("force-sync-btn").addEventListener("click", async () => {
+  if (!confirm("⚠️ This will overwrite the codenames in the database with the latest PBB names from the code. Proceed?")) return;
+  
+  const btn = $("force-sync-btn");
+  btn.textContent = "⏳ Syncing...";
+  btn.disabled = true;
+  dashMsg("Syncing codenames...", "info");
+
+  try {
+    let count = 0;
+    for (const [id, base] of Object.entries(PARTICIPANTS_BASE)) {
+      if (aParticipants[id] && aParticipants[id].codename !== base.codename) {
+        const updated = { ...aParticipants[id], codename: base.codename };
+        await pushData(`/secretSanta/events/${currentYear}/participants/${id}`, updated);
+        aParticipants[id].codename = base.codename;
+        count++;
+      }
+    }
+    
+    if (count > 0) {
+      dashMsg(`✅ Successfully synced ${count} codenames to the database!`, "info");
+      renderDashboard(); // Refresh table
+    } else {
+      dashMsg("✅ Codenames are already up to date!", "info");
+    }
+  } catch (err) {
+    dashMsg(`❌ Sync failed: ${err.message}`, "error");
+  } finally {
+    btn.textContent = "🔄 Force Sync Codenames";
+    btn.disabled = false;
+  }
+});
+
 function dashMsg(text, type = "info") {
   const el = $("dash-msg"); el.textContent = text; el.className = "msg " + type;
 }
@@ -843,7 +875,7 @@ window.addEventListener("hashchange", route);
   }
   const v = validateDraw(seeded);
   if (!v.valid) console.error("❌ 2026 SEED INVALID:", v.errors);
-  else console.log("✅ App v2.0 Loaded successfully. Database ready.");
+  else console.log("✅ App v3.0 Loaded successfully.");
 })();
 
 // Start App
