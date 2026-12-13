@@ -187,7 +187,7 @@
   </section>
 
   <footer class="footer">
-    <a href="#admin">Organizer</a>
+    <a href="#admin">Organizer</a> <span class="tiny" style="display:inline-block; margin:0 0.5rem; color:var(--gold);">v2.0 (PBB Edition)</span>
   </footer>
 </main>
 
@@ -843,6 +843,7 @@ window.addEventListener("hashchange", route);
   }
   const v = validateDraw(seeded);
   if (!v.valid) console.error("❌ 2026 SEED INVALID:", v.errors);
+  else console.log("✅ App v2.0 Loaded successfully. Database ready.");
 })();
 
 // Start App
